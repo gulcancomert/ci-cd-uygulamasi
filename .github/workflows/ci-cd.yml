@@ -1,0 +1,47 @@
+name: CI ve CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python testleri
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Birim testlerini çalıştır
+        run: python -m unittest -v
+
+  package:
+    name: Teslimat paketini hazırla
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: ZIP paketini oluştur
+        run: |
+          mkdir -p dist
+          python -m zipfile -c dist/kalite-araci.zip quality.py
+      - name: Paketi workflow çıktısı olarak kaydet
+        uses: actions/upload-artifact@v4
+        with:
+          name: kalite-araci
+          path: dist/kalite-araci.zip
+          if-no-files-found: error
